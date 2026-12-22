@@ -4,6 +4,9 @@ Extends the HandTracker to control system volume (left hand) and
 screen brightness (right hand) using pinch gestures.
 """
 
+import os
+import sys
+import platform
 import numpy as np
 import cv2
 from typing import Optional, Tuple, List
@@ -12,6 +15,16 @@ from dataclasses import dataclass
 from hand_tracker import HandTracker
 from mediapipe.tasks.python.components.containers.landmark import NormalizedLandmark
 from mediapipe.tasks.python.vision.core.vision_task_running_mode import VisionTaskRunningMode
+
+# Detect operating system
+IS_WINDOWS = platform.system() == "Windows"
+IS_LINUX = platform.system() == "Linux"
+
+# Linux/Cloud deployment warning
+if IS_LINUX and "STREAMLIT_SHARING" in os.environ:
+    print("⚠️  AirTune running on Streamlit Cloud (Linux)")
+    print("   Hardware control (volume/brightness) is disabled.")
+    print("   Hand tracking visualization only.")
 
 
 # Landmark indices
@@ -67,6 +80,13 @@ class GestureController:
 
     def _init_volume_control(self) -> None:
         """Initialize Windows volume control via pycaw."""
+        if not IS_WINDOWS:
+            print("Info: Volume control disabled on non-Windows platform")
+            self._volume_interface = None
+            self._volume_available = False
+            self._last_volume = 50.0  # Default for visualization
+            return
+
         try:
             from pycaw.pycaw import AudioUtilities
 
@@ -79,9 +99,17 @@ class GestureController:
             print(f"Warning: Volume control unavailable: {e}")
             self._volume_interface = None
             self._volume_available = False
+            self._last_volume = 50.0
 
     def _init_brightness_control(self) -> None:
         """Initialize screen brightness control."""
+        if not IS_WINDOWS:
+            print("Info: Brightness control disabled on non-Windows platform")
+            self._sbc = None
+            self._brightness_available = False
+            self._last_brightness = 50.0  # Default for visualization
+            return
+
         try:
             import screen_brightness_control as sbc
             self._sbc = sbc
@@ -93,6 +121,7 @@ class GestureController:
             print(f"Warning: Brightness control unavailable: {e}")
             self._sbc = None
             self._brightness_available = False
+            self._last_brightness = 50.0
 
     @staticmethod
     def _get_landmark_coords(
@@ -407,6 +436,15 @@ class GestureController:
 
 def main():
     """Entry point for gesture control."""
+    if IS_LINUX and "STREAMLIT_SHARING" in os.environ:
+        print("=" * 60)
+        print("AirTune - Streamlit Cloud Deployment")
+        print("=" * 60)
+        print("⚠️  Running in cloud mode - hardware control disabled")
+        print("   This demo shows hand tracking visualization only.")
+        print("   For full volume/brightness control, run locally on Windows.")
+        print("=" * 60)
+
     controller = GestureController()
     try:
         controller.run()

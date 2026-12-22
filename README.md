@@ -16,17 +16,19 @@ AirTune enables hands-free control of your computer's audio volume and display b
 - **Visual Feedback**: Live webcam feed with landmark overlay, connection skeleton, handedness labels, and pinch distance visualization
 - **Smooth Control**: Exponential smoothing and dead-zone filtering for stable, responsive control
 - **On-Screen UI**: Vertical progress bars showing current volume/brightness levels with detection status
+- **Cross-Platform Detection**: Automatically detects OS and disables hardware control on Linux/Cloud
 
 ## 🛠 Technologies & Libraries
 
-| Library | Purpose |
-|---------|---------|
-| **MediaPipe** (0.10+) | Hand landmark detection via HandLandmarker task |
-| **OpenCV** (4.8+) | Video capture, image processing, UI drawing |
-| **NumPy** (1.24+) | Numerical computations (distance calculations, interpolation) |
-| **pycaw** (Windows only) | Windows Core Audio API for system volume control |
-| **screen-brightness-control** (Windows only) | Cross-display brightness control |
-| **Streamlit** (1.28+) | Web deployment framework (for cloud demo) |
+| Library | Version | Purpose |
+|---------|---------|---------|
+| **MediaPipe** | 0.10.35 | Hand landmark detection via HandLandmarker task |
+| **OpenCV** | 4.10.0 (headless) | Video capture, image processing, UI drawing |
+| **NumPy** | 1.26.4 | Numerical computations (distance calculations, interpolation) |
+| **pycaw** | 20230407 | Windows Core Audio API for system volume control (Windows only) |
+| **screen-brightness-control** | 0.9.0 | Cross-display brightness control (Windows only) |
+| **comtypes** | 1.4.0 | COM support for pycaw (Windows only) |
+| **Streamlit** | 1.43.0 | Web deployment framework |
 
 ### Model Asset
 - `hand_landmarker.task` — MediaPipe's pre-trained hand landmarker model (included in repository)
@@ -40,7 +42,7 @@ AirTune enables hands-free control of your computer's audio volume and display b
 git clone https://github.com/your-username/AirTune.git
 cd AirTune
 
-# Create virtual environment
+# Create virtual environment (Python 3.12 recommended)
 python -m venv venv
 venv\Scripts\activate
 
@@ -48,7 +50,19 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+### Linux/macOS (Core Tracking Only)
 
+```bash
+# Install system dependencies
+sudo apt-get update && sudo apt-get install -y libgl1 libglib2.0-0
+
+# Create virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# Install Python dependencies (pycaw/sbc not available)
+pip install mediapipe opencv-python numpy streamlit
+```
 
 ## ▶️ Execution
 
@@ -85,6 +99,23 @@ python gesture_control.py
 3. Streamlit Cloud runs in **remote Linux containers** — cannot control the end user's local computer hardware
 4. Webcam access on cloud goes to the **server**, not the viewer's browser
 
+### Deploying a Visualization-Only Demo
+
+If you want to deploy a **hand-tracking visualization demo** (without hardware control):
+
+1. Create a Streamlit app (`streamlit_app.py`):
+```python
+import streamlit as st
+import cv2
+import numpy as np
+from hand_tracker import HandTracker, run_webcam_tracker
+
+st.title("AirTune — Hand Tracking Demo")
+st.warning("⚠️ This cloud demo shows hand tracking only. Volume/brightness control requires local Windows execution.")
+
+# Note: Full webcam integration requires additional setup for Streamlit
+# See: https://docs.streamlit.io/develop/api-reference/media/st.camera_input
+```
 
 2. Push to GitHub
 3. Connect repository to [Streamlit Community Cloud](https://share.streamlit.io)
@@ -92,8 +123,9 @@ python gesture_control.py
 
 ### Files Used for Deployment
 
-- `requirements.txt` — Python dependencies (with platform markers for Windows-only packages)
-- `packages.txt` — System dependencies (libgl1, libglib2.0-0 for OpenCV/MediaPipe on Linux)
+- `requirements.txt` — Python dependencies (pinned versions, platform markers for Windows-only packages)
+- `packages.txt` — System dependencies (`libgl1`, `libglib2.0-0` for OpenCV/MediaPipe on Linux)
+- `.python-version` — Pins Python 3.12 for Streamlit Cloud
 - `.gitignore` — Excludes cache, virtual environments, but keeps `hand_landmarker.task`
 
 ## 📁 Project Structure
@@ -103,8 +135,9 @@ AirTune/
 ├── hand_landmarker.task      # MediaPipe hand landmarker model (required)
 ├── hand_tracker.py           # Core hand tracking module
 ├── gesture_control.py        # Volume/brightness gesture control
-├── requirements.txt          # Python dependencies
+├── requirements.txt          # Python dependencies (pinned, platform-aware)
 ├── packages.txt              # System dependencies for Linux deployment
+├── .python-version           # Python version for Streamlit Cloud (3.12)
 ├── .gitignore                # Git ignore rules
 └── README.md                 # This file
 ```
@@ -137,6 +170,20 @@ GestureController(
     brightness_config=ControlConfig(...)  # Same structure
 )
 ```
+
+## 🐛 Troubleshooting
+
+### MediaPipe OSError on Streamlit Cloud
+**Root Cause**: MediaPipe 1.x has native library compatibility issues with Python 3.13+ on Linux.
+
+**Fix Applied**: 
+- Pinned `mediapipe==0.10.35` (has manylinux_2_28 wheels, stable Tasks API)
+- Pinned `numpy==1.26.4` (compatible with MediaPipe 0.10.x)
+- Pinned `opencv-python-headless==4.10.0.84` (no GUI dependencies)
+- Set `.python-version` to `3.12` (widely supported)
+
+### Camera not working on Streamlit Cloud
+The app uses `cv2.VideoCapture(0)` which accesses the **server's camera**, not the visitor's browser camera. For browser-based webcam access, a Streamlit-specific component (`st.camera_input`) would be needed — this requires architectural changes beyond the current scope.
 
 ## 📄 License
 

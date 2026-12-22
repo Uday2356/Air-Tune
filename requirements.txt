@@ -1,6 +1,10 @@
-mediapipe>=0.10.0
-opencv-python>=4.8.0
-numpy>=1.24.0
-pycaw>=20230407; sys_platform == 'win32'
-screen-brightness-control>=0.9.0; sys_platform == 'win32'
-streamlit>=1.28.0
+# Core dependencies - pinned for Python 3.12 compatibility on Linux
+mediapipe==0.10.35
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+streamlit==1.43.0
+
+# Windows-only dependencies (excluded on Linux via platform markers)
+pycaw==20230407; sys_platform == "win32"
+screen-brightness-control==0.9.0; sys_platform == "win32"
+comtypes==1.4.0; sys_platform == "win32"
