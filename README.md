@@ -48,19 +48,7 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### Linux/macOS (Core Tracking Only)
 
-```bash
-# Install system dependencies
-sudo apt-get update && sudo apt-get install -y libgl1 libglib2.0-0
-
-# Create virtual environment
-python3 -m venv venv
-source venv/bin/activate
-
-# Install Python dependencies (pycaw/sbc not available)
-pip install mediapipe opencv-python numpy streamlit
-```
 
 ## ▶️ Execution
 
@@ -80,9 +68,6 @@ python gesture_control.py
 - `q` — Quit application
 - `s` — Save screenshot (in hand_tracker.py)
 
-## ☁️ Deployment on Streamlit Community Cloud
-
-### ⚠️ Important Limitations
 
 **AirTune's hardware control features (volume/brightness) will NOT work on Streamlit Community Cloud.**
 
@@ -100,23 +85,6 @@ python gesture_control.py
 3. Streamlit Cloud runs in **remote Linux containers** — cannot control the end user's local computer hardware
 4. Webcam access on cloud goes to the **server**, not the viewer's browser
 
-### Deploying a Visualization-Only Demo
-
-If you want to deploy a **hand-tracking visualization demo** (without hardware control):
-
-1. Create a Streamlit app (`streamlit_app.py`):
-```python
-import streamlit as st
-import cv2
-import numpy as np
-from hand_tracker import HandTracker, run_webcam_tracker
-
-st.title("AirTune — Hand Tracking Demo")
-st.warning("⚠️ This cloud demo shows hand tracking only. Volume/brightness control requires local Windows execution.")
-
-# Note: Full webcam integration requires additional setup for Streamlit
-# See: https://docs.streamlit.io/develop/api-reference/media/st.camera_input
-```
 
 2. Push to GitHub
 3. Connect repository to [Streamlit Community Cloud](https://share.streamlit.io)
