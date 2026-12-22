@@ -1,0 +1,6 @@
+mediapipe>=0.10.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+pycaw>=20230407; sys_platform == 'win32'
+screen-brightness-control>=0.9.0; sys_platform == 'win32'
+streamlit>=1.28.0
